@@ -1,0 +1,339 @@
+% Individual project, Advanced Data Analytics 2026 (HEC Lausanne)
+\documentclass[final,onefignum,onetabnum]{siamart171218}
+
+\usepackage{graphicx}
+\graphicspath{{figures/}{../results/figures/}}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{adjustbox}
+\RequirePackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black}
+\usepackage{cleveref}
+\usepackage{url}
+\newcommand{\sd}{\sigma}
+
+\title{Beyond developed vs.\ emerging: volatility forecasting accuracy as a function of liquidity}
+\author{L\'ena Boutekedjiret\thanks{HEC Lausanne, University of Lausanne, Switzerland. Code: \url{https://github.com/lboutek1/ada-volatility-liquidity}.}}
+\makeatletter
+% Same running head on every page: title in the centre, page number on the right
+\def\ps@myheadings{%
+    \def\@evenfoot{\f@@terwithc@pyright{}}%
+    \let\@oddfoot\@evenfoot
+    \def\@evenhead{\hbox{}\hfil\upshape\footnotesize VOLATILITY FORECASTING AND LIQUIDITY\hfil\llap{\thepage}}%
+    \let\@oddhead\@evenhead
+    \let\@mkboth\@gobbletwo
+    \let\sectionmark\@gobble
+    \let\subsectionmark\@gobble
+    }
+\makeatother
+\headers{Volatility forecasting and liquidity}{L. Boutekedjiret}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Do machine learning models forecast stock volatility better than classical range-based estimators, and does their advantage grow as stocks become less liquid? We use daily prices of 62 stocks from the United States, Switzerland, Brazil, India, South Africa and Egypt, sorted into five liquidity bands, and forecast the volatility of the next 21 trading days with four classical estimators, a ridge regression and gradient boosting, trained on 2016--2021 and tested on 2023--2025. On average the machine learning models make 22\% to 27\% less squared error than the raw formulas and 14\% to 17\% less than the same formulas rescaled on the training period. The advantage does not clearly increase with illiquidity: the slope is positive for gradient boosting only, its confidence interval is close to zero, and its sign changes with the benchmark. The country explains more of the differences in accuracy than liquidity does, mostly because of South Africa, where the classical formulas overstate volatility by 23\% to 53\%; the conclusions on liquidity are the same without South Africa. The results are exploratory because of the small sample, and they should not be generalised to all emerging markets or all illiquid stocks. We discuss the limits of the sample and of Yahoo Finance data.
+\end{abstract}
+
+\begin{keywords}
+volatility forecasting, machine learning, liquidity, range-based estimators, emerging markets
+\end{keywords}
+
+\begin{AMS}
+62M20, 91G70, 68T05
+\end{AMS}
+
+%% ------------------------------------------------------------------
+\section{Introduction}
+\subsection{Motivation}
+Volatility is an input to risk management, option pricing and portfolio construction. When only daily prices are available, it is usually estimated from the open, high, low and close of the last few weeks with formulas such as those of Parkinson, Garman and Klass, or Yang and Zhang. These formulas come from a model of continuous trading in a liquid market. Machine learning models make no such assumption, and they have been shown to improve forecasts in large liquid markets \cite{GuKellyXiu2020}.
+
+The comparison between ``developed'' and ``emerging'' markets is common, but the label hides a lot of variation. A Swiss blue chip and a small Swiss stock do not trade in the same way, and a large Brazilian stock may trade more than a small American one. This paper asks whether liquidity, and not the country, is what separates the cases in which a learned model helps from those in which classical formulas are enough.
+
+\subsection{Contribution}
+Using six countries and five liquidity bands defined in the same way everywhere, we (i) compare four classical estimators with two machine learning models on the same forecast target, (ii) measure the gain of the models stock by stock, and (iii) test whether the gain grows with illiquidity, and whether the country matters more. Because the stocks are drawn from a small sample, all intervals come from a bootstrap that resamples both dates and stocks.
+
+\subsection{Main findings}
+The models beat the formulas on most stocks (94\% for ridge and 89\% for gradient boosting against the raw formulas; \Cref{tab:all}). The gain is smaller, but still positive, when the formulas are rescaled on the training period. The evidence that the gain increases as stocks become less liquid is weak and depends on the model and the benchmark (\Cref{fig:bands,tab:bands,tab:slopes}). The country explains more than liquidity (\Cref{tab:r2,tab:country}).
+
+\subsection{Outline}
+The paper follows the order of the course. Section~\ref{sec:lit} gives the question and the literature, Section~\ref{sec:method} the methodology, Section~\ref{sec:data} the data, Section~\ref{sec:impl} the implementation, Section~\ref{sec:results} the results and Section~\ref{sec:concl} the conclusion. The appendix declares the tools used.
+
+%% ------------------------------------------------------------------
+\section{The research question and the relevant literature}\label{sec:lit}
+\subsection{Question}
+Do machine learning models forecast stock volatility better than classical estimators, and does the advantage increase as liquidity decreases? A second question is whether liquidity or the country is the better explanation for differences in the advantage.
+
+\subsection{Classical estimators}
+The simplest estimator is the standard deviation of daily close-to-close returns. Parkinson \cite{Parkinson1980} uses the daily high and low, which carry information about the path of the price inside the day. Garman and Klass \cite{GarmanKlass1980} add the open and the close. Both assume continuous trading and ignore the jump between yesterday's close and today's open. Yang and Zhang \cite{YangZhang2000} combine an overnight term, an open-to-close term and a Rogers--Satchell term \cite{RogersSatchell1991}, so that the estimator is robust to opening jumps. All four are unbiased under their assumptions, and the range-based ones are more efficient than close-to-close \cite{Parkinson1980,GarmanKlass1980,YangZhang2000}.
+
+\subsection{Machine learning for volatility and returns}
+Gu, Kelly and Xiu \cite{GuKellyXiu2020} show that regularised linear models and tree-based methods predict stock returns better than standard linear benchmarks. Corsi \cite{Corsi2009} shows that a simple linear model on volatility measured over a day, a week and a month forecasts realised volatility well. We follow the same idea by giving our models short-run and longer-run volatility among their features. Gradient boosting follows Friedman \cite{Friedman2001}.
+
+\subsection{Liquidity}
+Amihud \cite{Amihud2002} measures illiquidity as the average absolute return per unit of value traded. Bekaert, Harvey and Lundblad \cite{Bekaert2007} use the share of days with a zero return as a liquidity measure in emerging markets, because volume data are often poor there. We use both measures.
+
+\subsection{Forecast evaluation}
+The true volatility is not observed, so forecasts are compared with a proxy. Patton \cite{Patton2011} shows that with a noisy proxy, only some loss functions (including the squared error on the variance and QLIKE) rank forecasts consistently. We therefore use the squared error as the main loss, and report the absolute error and QLIKE as checks.
+
+\subsection{Gap}
+We did not find a study that compares classical estimators and machine learning forecasts across several countries with the same liquidity classification. This paper is a small attempt at that, and its sample is too small to settle the question (see Section~\ref{sec:concl}).
+
+%% ------------------------------------------------------------------
+\section{The methodology applied}\label{sec:method}
+
+\subsection{Forecast target and estimators}
+For stock $i$ and day $t$, let $r_{i,t}$ be the daily log return, that is the log of the close of day $t$ divided by the close of day $t-1$. The target is the daily volatility of the next 21 trading days,
+\begin{equation}\label{eq:target}
+  \sd^{\ast}_{i,t}=\Big(\tfrac{1}{20}\sum_{s=t+1}^{t+21}(r_{i,s}-\bar r_{i,t})^2\Big)^{1/2},
+\end{equation}
+where $\bar r_{i,t}$ is the mean return over the same window. The target is built from closes, which slightly favours the close-to-close estimator; this is a limit. The four classical estimators use the last 21 days, with $o,h,l,c$ the logs of open, high, low and close:
+\begin{align*}
+  \hat\sd^{2}_{\mathrm{PK}}&=\frac{1}{4\ln 2}\,\overline{(h-l)^2},\\
+  \hat\sd^{2}_{\mathrm{GK}}&=\overline{\tfrac12 (h-l)^2-(2\ln2-1)(c-o)^2},\\
+  \hat\sd^{2}_{\mathrm{YZ}}&=\hat\sd^{2}_{\mathrm{ON}}+k\,\hat\sd^{2}_{\mathrm{OC}}+(1-k)\,\overline{\mathrm{RS}},
+\end{align*}
+where the bar is the mean over the window, $\hat\sd^{2}_{\mathrm{ON}}$ and $\hat\sd^{2}_{\mathrm{OC}}$ are the sample variances of the overnight ($o_t-c_{t-1}$) and open-to-close ($c_t-o_t$) returns, $\mathrm{RS}=(h-c)(h-o)+(l-c)(l-o)$, and $k=0.34/(1.34+\tfrac{n+1}{n-1})$ with $n=21$. The close-to-close estimator is the sample standard deviation of $r_{i,t}$ over the window.
+
+\subsection{Models}
+The two models predict $\sd^{\ast}_{i,t}$ from nine features: the four estimators, the close-to-close volatility over 5 and 63 days, the absolute return of the day, the share of days with an unchanged price over 21 days, and the log of the average value traded over 21 days. \emph{Ridge} \cite{HoerlKennard1970} is a linear regression with an $\ell_2$ penalty, fitted on standardised features, pooled over all stocks. \emph{Gradient boosting} \cite{Friedman2001} adds shallow trees one at a time to reduce the squared error. Predictions are floored at $10^{-4}$.
+
+\subsection{Benchmarks}
+The first benchmark is the \emph{raw formulas} as they are. The raw formulas are not designed to minimise the error against our target, and a model can win just by changing the scale. To avoid giving the models credit for this, the second benchmark is the \emph{rescaled formulas}: for each formula, $\sd^\ast = a+b\,\hat\sd$ is estimated by least squares on the training period and then applied on the test period. We report both.
+
+\subsection{Gain of a model for one stock}\label{sec:gain}
+The unit of analysis is a stock. For model $m$ and loss $L$, the error reduction of stock $i$ is
+\begin{equation}\label{eq:gain}
+  G_i = 100\Big(1-\frac{\bar L_i(m)}{\bar L_i(\mathrm{formulas})}\Big),
+\end{equation}
+where $\bar L_i$ is the average loss over the test dates, and $\bar L_i(\mathrm{formulas})$ is the average of the losses of the four formulas. A value of 20 means that the model has 20\% less error. The main loss is the squared error. The absolute error and QLIKE, $(\sd^\ast/\hat\sd)^2-\ln(\sd^\ast/\hat\sd)^2-1$, are checks. QLIKE is a robust loss for volatility forecasts \cite{Patton2011}, but it needs strictly positive forecasts and targets. Some stock-days have a target of zero (a 21-day window without a price change), so both are floored at $10^{-4}$, and a few days with a tiny forecast then dominate the average. This makes QLIKE unstable for gradient boosting (see Section~\ref{sec:slopes}), which is why we keep it out of the main analysis. The squared error has no such problem. Note that Patton's result on robust losses concerns the squared error on the variance; we apply it to the volatility, so the absolute error and QLIKE serve as checks on this choice.
+
+\subsection{Liquidity and tests}
+Illiquidity is the Amihud measure,
+\[
+  \mathrm{ILLIQ}_i=\overline{|r_{i,t}|/V_{i,t}}\times 10^{6},
+\]
+with $V_{i,t}$ the value traded in US dollars. It is averaged over the whole sample, 2016--2025. This is a choice we can defend for three reasons: the bands describe how liquid a stock typically is, and nothing in the models uses them; liquidity is persistent (the log of the measure computed on 2016--2021 alone has a correlation of 0.97 with the full-period one); and we repeat the main analysis with bands built on 2016--2021 only (Section~\ref{sec:train}). Stocks are put in decade bands: L1 ($<0.001$), L2 ($0.001$--$0.01$), L3 ($0.01$--$0.1$), L4 ($0.1$--$1$) and L5 ($\ge1$). We estimate, across stocks,
+\begin{equation}\label{eq:slope}
+  G_i=\alpha+\beta\,\log_{10}\mathrm{ILLIQ}_i+\gamma_{c(i)}+\varepsilon_i,
+\end{equation}
+with and without country dummies $\gamma_{c(i)}$. A positive $\beta$ means that the gain grows when a stock is ten times less liquid. To compare country and liquidity as explanations we report the adjusted $R^2$ of the regression on the country only, on liquidity only, and on both.
+
+\subsection{Uncertainty}
+Returns are correlated over time and across stocks, and we have only about twenty stocks per country, so a bootstrap over dates only would be too optimistic. We use a two-way bootstrap with 1\,000 draws: moving blocks of 21 calendar dates \cite{Kunsch1989}, the same dates for all stocks, and stocks resampled with replacement inside their liquidity band (for band means) or their country (for regressions and country means). All intervals in the paper are 95\% percentile intervals from this bootstrap.
+
+%% ------------------------------------------------------------------
+\section{The data set: source and cleaning}\label{sec:data}
+
+\subsection{Source and sampling}
+Daily open, high, low, close and volume for 2016--2025 come from Yahoo Finance \cite{YahooFinance} through the \texttt{yfinance} package \cite{yfinance}, with \texttt{auto\_\allowbreak adjust=False}, which keeps the prices as quoted. We use the columns \texttt{Open}, \texttt{High}, \texttt{Low}, \texttt{Close} and \texttt{Volume}; the column \texttt{Adj Close} is not used. Yahoo adjusts these four prices for splits but not for dividends, so ex-dividend drops are counted as returns, and a few splits are not adjusted (Section~\ref{sec:datalimits}). We did not use dividend-adjusted prices because a first download with \texttt{auto\_\allowbreak adjust=True} returned negative prices for some stocks. We could not trace the cause, so this is a practical choice and not a tested result: we do not claim that adjusted prices are unusable, and we did not repeat the analysis with them. Exchange rates to the US dollar (ZAR, EGP, CHF, INR, BRL) come from the same source. Stock lists come from public sources: StockAnalysis for South Africa, Egypt and Switzerland \cite{StockAnalysis} (the Swiss list is restricted to the constituents of the Swiss Performance Index \cite{SIXSPI}, taken from the table of \cite{WikiSPI}), the NSE equity list for India \cite{NSE}, Nasdaq Trader for the United States \cite{NasdaqTrader}, and the Yahoo Finance screener for Brazil \cite{YahooFinance}. The list sizes are 259 (South Africa), 232 (Egypt), 198 (Switzerland), 2\,628 (India), 365 (Brazil) and 3\,973 (United States). We draw 20 stocks per country at random (seed 42). Nine tickers returned nothing, which leaves 111 stocks and 239\,952 daily rows.
+
+\subsection{Cleaning}
+Yahoo sometimes returns a row for a day when the exchange was closed. A day is kept if at least 20\% of the listed stocks of its country traded and at least three are listed; this removes 140 days in Egypt, 19 in South Africa, 10 in Brazil and 1 in India. Johannesburg prices are in cents and are divided by 100. 
+
+\textbf{Price errors.} Some closes are data errors: the close is far from the days around it and comes back the next day. Formally, with $r_t=\ln(P_t/P_{t-1})$ the log return of day $t$, the close of day $t$ is deleted when $|r_t|>0.40$ and $|r_t+r_{t+1}|<0.10$, so that the price comes back the next day. This removed 13 prices. The most important is Santam (SNT.JO) on 10 January 2025, quoted 100 times too low for one day, which had distorted both its liquidity measure and the test errors. This filter was added after we saw large test errors, which is a researcher degree of freedom that the reader should keep in mind. The rule is fixed, applies to all stocks and periods in the same way, and was not tuned on the results; the 13 deleted prices are listed in \texttt{removed\_\allowbreak price\_\allowbreak spikes.csv}. 
+
+\textbf{Check without the filter.} Only two of the 13 prices belong to stocks of the final sample (Santam on 10 January 2025 and ATQA.CA on 16 August 2018). We therefore ran notebooks 2 to 5 again without the filter (see the README). The same 62 stocks are selected and two change band (Santam from L3 to L4, ATQA from L4 to L5). The mean error reduction against the raw formulas is 22.8\% [1.9, 34.0] for ridge and 26.7\% [19.2, 33.4] for gradient boosting (22.3\% and 27.2\% with the filter). Ridge is reproduced exactly from one machine to another, while gradient boosting varies by about 0.6 points between two machines with the same filter (26.6\% against 27.2\%), so its differences here are within this noise, and against the rescaled formulas 17.4\% [11.5, 22.4] and 13.2\% [5.6, 19.8] (17.2\% and 13.6\%). The slope for gradient boosting with the absolute error is 4.0 [1.2, 6.5] (3.8 with the filter) and 4.0 [0.7, 7.0] with country dummies. The conclusions do not depend on the filter at stock level. The pooled test error does: without it, the squared error of the close-to-close formula is 14 times larger (20.7 against 1.5 in units of $10^{-4}$), because a single price makes all forecasts of one stock wrong for 21 days. This is why the analysis works stock by stock and why the filter is needed. In each case the price returns to its previous level the next day, which is what a data error looks like. It can wrongly remove genuine one-tick moves of penny stocks, which affected one stock that is not in the final sample. 
+
+\textbf{Widened ranges.} No open, high or low is missing or non-positive in the final panel (the code would replace such a value by the close). In 8\,523 rows (5.6\%), however, the high is below the open or the close, or the low is above them, and the range is widened to contain them. These rows are concentrated in two countries: 6\,510 in Egypt (25\% of its rows) and 1\,983 in South Africa (6\%), against 30 in the four other countries together. Widening can only increase the range-based estimators on these days. 
+
+To see whether these rows drive the results, we compare the four countries that have almost none (Brazil, India, Switzerland, United States; 38 stocks). There the mean error reduction is smaller for ridge and similar for gradient boosting: 11.0\% and 19.1\% against the raw formulas (22.3\% and 27.2\% for all stocks), and 15.7\% and 10.4\% against the rescaled formulas (17.2\% and 13.6\%). These are point averages without interval, and they mix the effect of the data with the effect of the country, so the comparison is descriptive and does not show that data quality causes the difference. Excluding every 21-day window that contains a widened row is not informative, because it removes 97\% of the windows of Egypt and half of those of South Africa. The gain stays positive in the countries with clean prices, but the size of the gain for ridge depends on the data of Egypt and South Africa.
+
+\subsection{Inclusion rules}
+A stock is kept if (1) it has prices from 31 January 2016 or earlier, (2) at most 30\% of its days have an unchanged price, (3) it has no gap longer than 20 trading days and no non-positive price, (4) it is still active on 1 December 2025, (5) its primary listing is in the country, (6) only the line with the highest average value traded is kept for each company, and (7) it is an ordinary share (no fund, ETF or preferred line). Rules 1--4 leave 67 stocks, rule 6 leaves 66, and rules 5 and 7 (four exclusions made by hand) leave 62. The rules were written before any model was run. \Cref{tab:funnel} shows the sample, and the full wording of the rules is in \texttt{selection\_\allowbreak rules.md} in the repository.
+
+\begin{table}[htbp]
+\centering
+\caption{Sample by country and liquidity band (number of stocks).}\label{tab:funnel}
+\begin{adjustbox}{max width=\linewidth,center}
+\input{tables/tab_funnel}
+\end{adjustbox}
+\end{table}
+
+The cells are unbalanced: L1 has no stock in Brazil, Egypt or India, and L5 has none in Switzerland or the United States. The two least liquid decades are merged into L5 because the last one had a single stock. India keeps only 4 stocks because most of the stocks drawn were listed after 2016. The final panel has 153\,183 stock-days.
+
+\subsection{Split of the sample}
+The training period is 2016--2021 (86\,613 rows), the validation period is 2022 (14\,122 rows) and the test period is 2023 to 2 December 2025 (44\,636 rows). A row is used for training only if its 21-day target window ends inside the training period, so that no information from the next period leaks into the training set.
+
+\subsection{Limits of the data}\label{sec:datalimits}
+The data have survivorship bias: Yahoo keeps only companies that are still listed. Rule 2 removes the least liquid stocks. The Amihud measure is computed over 2016--2025, including the test period, and is used to describe stocks, not as a model input. Some large moves that do not reverse are kept because they may be real. Edita (EFID.CA) falls from 27.04 to 13.56 on 26 May 2025, very probably an unadjusted 2-for-1 split; two other cases (TXMD in 2022, ELDN in 2016 and 2020) could not be verified. We report a robustness check without these three stocks.
+
+%% ------------------------------------------------------------------
+\section{The implementation}\label{sec:impl}
+\subsection{Notebooks and code}
+The work is split into six notebooks that run top to bottom in a fresh kernel, with shared code in \texttt{functions.py}. \texttt{1\_get\_data} builds the lists, draws the sample and downloads prices and exchange rates. \texttt{2\_screen\_liquidity} cleans prices, converts values to dollars, computes the liquidity measures, applies the rules and creates the bands. \texttt{3\_volatility\_estimators} computes the estimators and the target and checks the formulas on simulated prices. \texttt{4\_ML\_models} trains and tunes the models and writes the forecasts. \texttt{5\_analysis} computes the gains, the bootstrap, the result tables and the figures, and \texttt{6\_paper\_tables} writes the tables of this paper as \LaTeX{} files from these results, so that no number of a table is typed by hand. All tables and figures in this paper are therefore produced by these notebooks. We use Python with \texttt{pandas} \cite{McKinney2010}, \texttt{numpy} \cite{Harris2020}, \texttt{scikit-learn} \cite{Pedregosa2011} and \texttt{matplotlib} \cite{Hunter2007}; package versions are in \texttt{requirements.txt}.
+
+\subsection{Check of the formulas on simulated prices}
+Before using the formulas on real data, we simulate prices with a known volatility of 2\% per day and a growing share of the variance coming from the night. \Cref{tab:sim} shows the ratio of estimated to true variance. Parkinson and Garman--Klass are about right without overnight jumps and fall to 0.38 when 60\% of the variance is overnight, as expected from their assumptions. Close-to-close and Yang--Zhang stay close to one. These results are consistent with the theoretical properties of the estimators and give a validation check of their implementation.
+
+\begin{table}[htbp]
+\centering
+\caption{Estimated variance divided by true variance on simulated prices (1 is perfect).}\label{tab:sim}
+\begin{adjustbox}{max width=\linewidth,center}
+\input{tables/tab_sim}
+\end{adjustbox}
+\end{table}
+
+\subsection{Tuning}
+The ridge penalty and the gradient boosting settings (learning rate, depth, number of trees) are chosen on 2022. The selected values are a penalty of 10 for ridge (the validation curve is almost flat) and a learning rate of 0.1, depth 3 and 300 trees for gradient boosting. Models are then used unchanged on the test period. The random seed is 42 everywhere.
+
+\subsection{Reproducibility}
+Prices are not stored in the repository, because they come from a licensed source; \texttt{1\_get\_data} downloads them. Yahoo data can change over time, so a new download may differ slightly from ours. Running times and resources are given in the README.
+
+%% ------------------------------------------------------------------
+\section{Results}\label{sec:results}
+
+\subsection{Level of the estimators}
+\Cref{tab:levels} compares the average level of each estimator with the target. Volatility is higher for less liquid stocks, from 1.9\% a day in L1 to 3.3\% in L5. Close-to-close is almost equal to the target, as expected from the way the target is built. Parkinson and Garman--Klass are lower than the target in L1 and higher from L2 to L5. Yang--Zhang is 23\% to 27\% above the target from L2 to L5. It behaves as expected on simulated prices, so the cause is probably in the data; noisy opening prices of less liquid stocks are a plausible explanation that we did not test.
+
+\begin{table}[htbp]
+\centering
+\caption{Average daily volatility (\%) by liquidity band, 62 stocks.}\label{tab:levels}
+\begin{adjustbox}{max width=\linewidth,center}
+\input{tables/tab_levels}
+\end{adjustbox}
+\end{table}
+
+\subsection{Test errors}
+\Cref{tab:mse} gives the squared error on the test period, pooled over all rows. Rescaling helps the formulas a lot: their errors fall by 18\% to 41\%. The two models are still lower than all rescaled formulas. This table mixes stocks of very different volatility, so the comparison by stock below is the one we rely on.
+
+\begin{table}[htbp]
+\centering
+\caption{Mean squared error on the test period ($\times10^{4}$), all rows.}\label{tab:mse}
+\begin{adjustbox}{max width=\linewidth,center}
+\input{tables/tab_mse}
+\end{adjustbox}
+\end{table}
+
+\subsection{Models against formulas}
+Against the raw formulas, the ridge has a lower error for 94\% of the stocks and gradient boosting for 89\%. Against the rescaled formulas the shares are 90\% and 65\%. The median gains are 30.0\% and 24.8\% against raw formulas, and 12.1\% and 4.5\% against rescaled ones. The mean gain over the 62 stocks (\Cref{tab:all}) is 22.3\% for ridge and 27.2\% for gradient boosting against the raw formulas, and 17.2\% and 13.6\% against the rescaled formulas. All four intervals exclude zero. Between a quarter (ridge) and a half (gradient boosting) of the gain against the raw formulas therefore comes from a change of scale, which a simple calibration on local data already captures.
+
+\begin{table}[htbp]
+\centering
+\caption{Mean error reduction over the 62 stocks, squared error, \% [95\% interval].}\label{tab:all}
+\begin{adjustbox}{max width=\linewidth,center}
+\input{tables/tab_all}
+\end{adjustbox}
+\end{table}
+
+\subsection{Gain and illiquidity}\label{sec:slopes}
+\Cref{tab:bands} and \Cref{fig:bands} give the gain by liquidity band. Against the raw formulas, the gain is highest in L5 (44.0\% for ridge, 39.9\% for gradient boosting), which fits the hypothesis. But L5 has seven stocks, and the intervals of the bands overlap almost everywhere. The ridge result in L2 is $-3.5\%$ with a very wide interval, because it fits a few low-volatility stocks badly. Against the rescaled formulas, the pattern disappears: the gain of ridge falls from 25\% in L1 to 10\% in L5, and gradient boosting is close to zero in L5.
+
+\begin{table}[htbp]
+\centering
+\caption{Mean error reduction by liquidity band, squared error, \% [95\% interval].}\label{tab:bands}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\linewidth,center}
+\input{tables/tab_bands}
+\end{adjustbox}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{error_reduction_by_band}
+\caption{Error reduction of the models by liquidity band (L1 most liquid), against the raw formulas (left) and the formulas rescaled on 2016--2021 (right). Bars are means over stocks with 95\% bootstrap intervals.}\label{fig:bands}
+\end{figure}
+
+\Cref{tab:slopes} reports the slope $\beta$ of \eqref{eq:slope}. Among the twelve rows, only gradient boosting with the absolute error has intervals that exclude zero, both without country dummies (3.8 points per decade, [1.0, 6.2]) and with them (4.1, [0.7, 6.9]). With the squared error the gradient boosting slope is 4.0 [$-$0.5, 9.1], so about four points of extra gain for each factor ten of illiquidity, but the interval includes zero. For ridge, the sign changes with the loss, the benchmark and the country dummies. With rescaled formulas the slopes are zero or negative. The slope for QLIKE with gradient boosting is not usable (the interval runs to $-4\,401$), because stocks with a zero target make the loss explode; this is the reason why QLIKE is not part of the main analysis (see Section~\ref{sec:gain}). QLIKE with ridge gives a positive slope (5.8, [$-$0.8, 12.3]) that includes zero. Removing the three stocks with possible unadjusted splits gives nearly the same slopes (3.0 and 4.0), and replacing Amihud with the share of unchanged-price days does not change the message either. \Cref{fig:scatter} shows the stock-level gains behind the slope; three ridge outliers near $-150\%$ to $-230\%$ explain why its interval is so wide.
+
+\begin{table}[htbp]
+\centering
+\caption{Slope of the error reduction on $\log_{10}$ Amihud (points per decade) [95\% interval].}\label{tab:slopes}
+\small
+\begin{adjustbox}{max width=\linewidth,center}
+\input{tables/tab_slopes}
+\end{adjustbox}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Robustness: mean error reduction (\%) and slope on $\log_{10}$ Amihud (points per decade), squared error, [95\% interval].}\label{tab:robust}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\linewidth,center}
+\input{tables/tab_robust}
+\end{adjustbox}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{error_reduction_vs_liquidity}
+\caption{Error reduction of each stock against the raw formulas, by $\log_{10}$ Amihud. The line is the fitted slope.}\label{fig:scatter}
+\end{figure}
+
+\subsection{Liquidity or country}
+\Cref{tab:r2} shows the adjusted $R^2$. For gradient boosting, the country alone explains 0.32 of the variation in the gain, liquidity alone 0.05 and both 0.39. For ridge, the country alone gives 0.13 and liquidity alone gives $-0.01$. \Cref{tab:country} shows that South Africa stands out: about 49\% (ridge) and 53\% (gradient boosting) less error, against 17\% to 31\% in the other countries, with the exception of Switzerland for ridge ($-19\%$, interval $-92$ to 30), where a single pooled linear model fits low-volatility stocks poorly. With only 4 stocks, India's estimate is very uncertain, and comparisons between countries should be read with this in mind.
+
+\begin{table}[htbp]
+\centering
+\caption{Adjusted $R^2$ of the error reduction (raw formulas).}\label{tab:r2}
+\begin{adjustbox}{max width=\linewidth,center}
+\input{tables/tab_r2}
+\end{adjustbox}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Mean error reduction by country, raw formulas, squared error, \% [95\% interval].}\label{tab:country}
+\begin{adjustbox}{max width=\linewidth,center}
+\input{tables/tab_country}
+\end{adjustbox}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{By country, test period: average forecast divided by average target (1 means no bias), and mean error reduction against the rescaled formulas (\%).}\label{tab:bias}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\linewidth,center}
+\input{tables/tab_bias}
+\end{adjustbox}
+\end{table}
+
+\subsection{The case of South Africa}
+\Cref{tab:bias} compares, for each country, the average forecast with the average target. The close-to-close estimator is close to the target in all countries, which is consistent with the fact that both are built from close-to-close returns. In South Africa the range-based formulas are far too high: Parkinson by 23\%, Garman--Klass by 26\% and Yang--Zhang by 53\%, against $-10\%$ to $+15\%$ for Parkinson and Garman--Klass and 9\% to 22\% for Yang--Zhang elsewhere. The models also overshoot there (ridge by 14\%, gradient boosting by 11\%), but less. So a large part of the South African gain against the raw formulas is a scale effect. It is not only that: against the rescaled formulas the gain in South Africa is still the largest (31\% for ridge and 35\% for gradient boosting; 25\% in Switzerland, 9\% to 14\% in the United States and 10\% or less in Brazil, Egypt and India). We did not find out why the highs, lows and opens of Johannesburg stocks are so wide compared with their close-to-close moves. Possible reasons are the way Yahoo records opening and extreme prices (for example auction or off-book trades) or something specific to the 13 stocks drawn, but we did not test them. Many exchanges have an opening auction, so this alone would not single out South Africa.
+
+\Cref{tab:robust} repeats the main analysis without South Africa. The averages fall, as expected (15\% for ridge and 20\% for gradient boosting against the raw formulas, 13\% and 8\% against the rescaled ones), but the models still beat the formulas, except that the ridge interval against the raw formulas now includes zero. The slopes on liquidity do not change: 2.8 [$-$6.9, 14.6] for ridge and 3.6 [$-$1.3, 9.1] for gradient boosting. Against the rescaled formulas, the ridge slope is $-4.5$ [$-$8.7, $-$0.4] without South Africa: the advantage of ridge over a calibrated formula \emph{shrinks} as stocks get less liquid. South Africa is therefore not what drives the weak positive slope, and leaving out any other single country does not either: the gradient boosting slope stays between 2.6 and 5.0 points per decade, with all intervals including zero, and the ridge slope between 2.0 and 3.7.
+
+\subsection{Liquidity measured on the training period only}\label{sec:train}
+When the Amihud measure is computed on 2016--2021, 12 of the 62 stocks change band (7 to a more liquid band and 5 to a less liquid one). The log measures of both periods have a correlation of 0.97. The slopes are close to the main ones (\Cref{tab:robust}): 2.5 [$-$5.9, 11.8] for ridge and 3.3 [$-$1.0, 8.1] for gradient boosting. The band pattern is weaker, though: with these bands, the least liquid band (now 9 stocks) has a gain of 31.9\% [17.2, 45.4] for ridge and 29.9\% [17.2, 43.0] for gradient boosting, against 44.0\% and 39.9\% in \Cref{tab:bands}. The large gain in L5 therefore depends partly on which stocks are in that band, which fits the picture of a weak relation with liquidity. Intervals for these bands and all other robustness checks are in the repository (\texttt{results/tables/}).
+
+\subsection{Why liquidity is not the main driver}
+We do not test the following explanations, and we offer them as leads, not as findings.
+\begin{itemize}
+\item \emph{The models already see liquidity.} Two of the nine features are liquidity variables (the share of unchanged-price days and the value traded), so the models can adjust to illiquid stocks in all bands. What the formulas get wrong may depend more on how prices are recorded than on how much the stock trades.
+\item \emph{Quality of opening, high and low prices.} The bias of the range-based formulas varies by country much more than by band (\Cref{tab:bias}). This points to market design and to the data source, for example opening auctions, trading hours, or the way Yahoo builds daily bars, more than to liquidity.
+\item \emph{Level of volatility.} Switzerland has the lowest volatility (1.4\% a day), and the pooled ridge fits it badly. A model fitted by country or by volatility level could change this.
+\item \emph{Sample size.} Each band-by-country cell has between 0 and 7 stocks, and some of the unequal gains across countries may be due to which stocks were drawn.
+\end{itemize}
+For a practitioner, the main lesson is that range-based formulas should not be used without checking their bias on local data. A simple rescaling removes between a quarter and a half of the gain of the models, and the rest is still large in some markets (South Africa, Switzerland).
+
+\subsection{Limits of these results}
+The main conclusions hold for the squared and absolute errors. They rest on 62 stocks, with only 4 in India and 7 in the least liquid band, and the country-by-band cells are small and unbalanced, so the country and liquidity effects are partly mixed. The comparison between countries is therefore exploratory, and India in particular should not be compared with the other countries. Intervals for single bands and countries are wide for this reason.
+
+%% ------------------------------------------------------------------
+\section{Conclusion}\label{sec:concl}
+\subsection{Summary of the findings}
+Machine learning models forecast the volatility of the next 21 days better than classical range-based estimators on 62 stocks from six countries: 22\% to 27\% less squared error than the raw formulas, and 14\% to 17\% less than formulas rescaled on the training period. Part of this gain comes from a change of scale, which the rescaled benchmark removes. We find only weak evidence that the gain grows as stocks become less liquid. It is positive for gradient boosting (about 4 points per decade of Amihud, significant for the absolute error), but not for ridge, not against the rescaled formulas, and not stable when the country is controlled for. Country explains more of the differences than liquidity does (\Cref{tab:r2,tab:country}), mainly because of South Africa, where the range-based formulas are much too high (\Cref{tab:bias}). Removing South Africa, or measuring liquidity on the training period only, does not change the conclusion on liquidity (\Cref{tab:robust}).
+
+\subsection{Limits}
+The sample is small (about 20 stocks per country, 4 in India), so the results are exploratory. Survivorship bias and the 30\% rule remove the least liquid and the delisted stocks, which are the cases where our hypothesis would be strongest. The target is built from closes and favours close-to-close. Yahoo prices contain errors; we removed 13 by a mechanical rule (the conclusions are the same without it) and left possible unadjusted splits in the data (with a check showing they do not change the conclusions). Liquidity is measured over the whole sample; it is used to classify stocks in the cross-section and is not an input of the models. In 5.6\% of the rows, mostly in Egypt and South Africa, the high or the low is widened to contain the open and the close, and the gain of ridge is smaller in the countries without such rows. The results describe these 62 stocks and cannot be extended to all emerging markets or to all illiquid stocks. Yang--Zhang is too high on real data, and we did not find the cause.
+
+\subsection{Next steps}
+A larger and balanced sample with enough stocks in every country and band, a version with realised volatility from intraday data, a model that is fitted by band or country, and a proper treatment of delisted stocks would give a firmer answer.
+
+%% ------------------------------------------------------------------
+\appendix
+\section{Declaration of tools}
+\subsection{Generative AI}
+Claude (Anthropic) was used extensively throughout this project. Its assistance included developing the initial project structure, generating code for the six Jupyter notebooks and \texttt{functions.py}, debugging implementation issues, suggesting methodological checks (including the price-error filter, the two-way bootstrap and the robustness checks of Section~\ref{sec:results}), and drafting and editing this paper.
+
+The research question, the country selection and the inclusion criteria were determined by the author. All generated code was executed on Nuvolos, and its outputs were reviewed by the author. The author takes responsibility for the submitted code, the methodology, the statistical results and the written conclusions. AI-generated code is identified by comments in the repository that state its origin and purpose.
+
+\subsection{Other tools}
+Python (pandas, numpy, scikit-learn, matplotlib, requests, lxml, beautifulsoup4 and yfinance); Nuvolos for execution; GitHub for version control; and Overleaf for paper preparation. Data come from Yahoo Finance (prices and exchange rates) and from public lists published by StockAnalysis, the NSE, Nasdaq Trader and Yahoo's screener, used under their terms of use.
+
+\bibliographystyle{siamplain}
+\bibliography{references}
+\end{document}
