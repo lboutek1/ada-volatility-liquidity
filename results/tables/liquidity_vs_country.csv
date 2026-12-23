@@ -1,0 +1,7 @@
+model,explained_by,adjusted_r2
+ridge,country only,0.128
+ridge,liquidity only,-0.01
+ridge,country and liquidity,0.115
+gboost,country only,0.317
+gboost,liquidity only,0.045
+gboost,country and liquidity,0.388

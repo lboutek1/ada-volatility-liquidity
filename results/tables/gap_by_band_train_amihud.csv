@@ -1,0 +1,25 @@
+liq_band,formulas,model,stocks,mean_reduction_pct,ci_low,ci_high
+L1,as they are,ridge,11,27.41,9.73,45.37
+L2,as they are,ridge,13,-2.0,-50.7,37.47
+L3,as they are,ridge,11,36.96,23.1,50.5
+L4,as they are,ridge,18,22.84,-13.17,42.53
+L5,as they are,ridge,9,31.87,17.23,45.39
+All,as they are,ridge,62,22.26,5.48,34.14
+L1,as they are,gboost,11,17.89,-1.23,32.99
+L2,as they are,gboost,13,22.96,8.56,36.4
+L3,as they are,gboost,11,34.14,14.97,52.9
+L4,as they are,gboost,18,30.26,18.61,40.65
+L5,as they are,gboost,9,29.9,17.24,43.02
+All,as they are,gboost,62,27.17,20.0,33.47
+L1,rescaled,ridge,11,23.37,7.43,38.41
+L2,rescaled,ridge,13,23.6,13.55,35.54
+L3,rescaled,ridge,11,18.21,7.59,30.02
+L4,rescaled,ridge,18,11.62,4.88,18.68
+L5,rescaled,ridge,9,10.07,4.16,16.68
+All,rescaled,ridge,62,17.16,12.44,22.16
+L1,rescaled,gboost,11,12.4,-8.36,27.66
+L2,rescaled,gboost,13,24.1,5.33,43.63
+L3,rescaled,gboost,11,15.01,-2.61,34.48
+L4,rescaled,gboost,18,9.98,-1.76,21.48
+L5,rescaled,gboost,9,5.69,-9.5,18.87
+All,rescaled,gboost,62,13.64,6.4,20.29

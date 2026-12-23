@@ -1,0 +1,11 @@
+,mse_x1e4
+sigma_cc,1.459
+sigma_pk,1.2609
+sigma_gk,1.3572
+sigma_yz,1.8881
+cal_cc,1.1396
+cal_pk,1.0395
+cal_gk,1.0603
+cal_yz,1.1098
+ridge,0.9655
+gboost,0.9933

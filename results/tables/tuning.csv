@@ -1,0 +1,16 @@
+model,setting,validation_mse_x1e4
+ridge,alpha=0.01,2.36
+ridge,alpha=0.1,2.36
+ridge,alpha=1,2.36
+ridge,alpha=10,2.36
+ridge,alpha=100,2.3601
+ridge,alpha=1000,2.3621
+ridge,alpha=10000,2.4024
+gradient boosting,"learning_rate=0.03, depth=3, trees=100",2.3965
+gradient boosting,"learning_rate=0.03, depth=3, trees=300",2.3264
+gradient boosting,"learning_rate=0.03, depth=5, trees=100",2.3573
+gradient boosting,"learning_rate=0.03, depth=5, trees=300",2.3173
+gradient boosting,"learning_rate=0.1, depth=3, trees=100",2.33
+gradient boosting,"learning_rate=0.1, depth=3, trees=300",2.3057
+gradient boosting,"learning_rate=0.1, depth=5, trees=100",2.3221
+gradient boosting,"learning_rate=0.1, depth=5, trees=300",2.3958

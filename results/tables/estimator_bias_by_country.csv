@@ -1,0 +1,7 @@
+country,target_volatility_pct,sigma_cc,sigma_pk,sigma_gk,sigma_yz,ridge,gboost,ridge_vs_rescaled,gboost_vs_rescaled
+Brazil,2.29,1.0,0.98,0.98,1.13,0.99,1.05,9.89,1.03
+Egypt,2.75,1.01,1.11,1.15,1.22,1.03,1.01,5.38,-0.59
+India,2.36,1.01,1.07,1.09,1.16,1.01,1.02,4.72,-10.0
+South Africa,1.68,1.0,1.23,1.26,1.53,1.14,1.11,31.43,35.24
+Switzerland,1.42,1.0,0.9,0.9,1.09,1.11,1.05,24.55,24.59
+United States,2.46,1.0,0.97,0.99,1.15,0.94,0.97,14.09,8.76

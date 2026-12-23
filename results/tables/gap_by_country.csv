@@ -1,0 +1,13 @@
+country,formulas,model,stocks,mean_reduction_pct,ci_low,ci_high
+Brazil,as they are,ridge,9,25.78,11.17,38.52
+Egypt,as they are,ridge,11,29.59,20.14,41.13
+India,as they are,ridge,4,30.84,18.17,41.96
+South Africa,as they are,ridge,13,48.9,36.74,57.76
+Switzerland,as they are,ridge,13,-18.95,-92.19,29.56
+United States,as they are,ridge,12,25.82,14.1,36.97
+Brazil,as they are,gboost,9,19.8,5.71,32.01
+Egypt,as they are,gboost,11,25.0,13.15,37.92
+India,as they are,gboost,4,20.04,3.12,35.56
+South Africa,as they are,gboost,13,52.5,38.38,64.02
+Switzerland,as they are,gboost,13,17.3,0.54,31.13
+United States,as they are,gboost,12,20.32,6.01,32.57

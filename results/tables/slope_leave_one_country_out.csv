@@ -1,0 +1,13 @@
+left_out,model,stocks,slope,ci_low,ci_high
+Brazil,ridge,53,3.67,-7.82,15.67
+Brazil,gboost,53,5.01,-0.65,11.22
+Egypt,ridge,51,2.04,-8.64,12.81
+Egypt,gboost,51,4.26,-0.81,9.43
+India,ridge,58,3.22,-5.93,13.3
+India,gboost,58,4.22,-0.17,9.16
+South Africa,ridge,49,2.78,-6.88,14.59
+South Africa,gboost,49,3.57,-1.32,9.07
+Switzerland,ridge,49,3.23,-1.75,7.59
+Switzerland,gboost,49,4.76,-0.8,9.83
+United States,ridge,50,3.47,-6.93,17.82
+United States,gboost,50,2.64,-2.16,7.79
