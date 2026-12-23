@@ -59,8 +59,8 @@ figures may not match the paper to the last digit.
 ## Robustness check without the price-error filter
 The paper reports the results without the price-error filter (Section 4.2).
 To reproduce them, copy the project folder, set `USE_PRICE_FILTER = False` in
-the first cell of `2_screen_liquidity.ipynb`, change `BASE` in the five
-notebooks to the copy, and run notebooks 2 to 5. The numbers are in
+the first cell of `2_screen_liquidity.ipynb`, open Jupyter in the copy (each 
+notebook finds its own folder) and run notebooks 2 to 5. The numbers are in
 `results/tables/gap_by_band.csv` and `slope_tests.csv` of the copy. Do not run
 this in the main folder: it overwrites the main results.
 
