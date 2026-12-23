@@ -1,0 +1,17 @@
+\begin{tabular}{lcc}
+\toprule
+Test & Alone & With country dummies\\
+\midrule
+Squared error, ridge & 3.3 [$-$5.9, 13.4] & $-$2.1 [$-$16.8, 7.4]\\
+Squared error, gradient boosting & 4.0 [$-$0.5, 9.1] & 5.4 [$-$0.3, 10.3]\\
+Rescaled formulas, ridge & $-$3.9 [$-$8.2, 0.1] & $-$1.7 [$-$6.5, 3.0]\\
+Rescaled formulas, gradient boosting & $-$2.1 [$-$8.0, 3.5] & 2.3 [$-$4.8, 8.7]\\
+Absolute error, ridge & 3.0 [$-$2.0, 8.2] & $-$0.4 [$-$7.9, 5.0]\\
+Absolute error, gradient boosting & \textbf{3.8 [1.0, 6.2]} & \textbf{4.1 [0.7, 6.9]}\\
+QLIKE, ridge & 5.8 [$-$0.8, 12.3] & 2.7 [$-$6.1, 9.7]\\
+Without three split suspects, ridge & 3.0 [$-$6.3, 13.0] & $-$\\
+Without three split suspects, gradient boosting & 4.0 [$-$0.7, 8.6] & $-$\\
+Unchanged-price days, ridge & $-$7.7 [$-$37.8, 10.0] & $-$\\
+Unchanged-price days, gradient boosting & 3.7 [$-$5.1, 13.9] & $-$\\
+\bottomrule
+\end{tabular}
