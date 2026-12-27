@@ -98,7 +98,8 @@ notebook finds its own folder) and run notebooks 2 to 5. The numbers are in
 this in the main folder: it overwrites the main results.
 
 ## Recording
-The recording of the project (about 15 minutes) is RECORDING_LINK_TO_BE_ADDED.
+The recording of the project (about 15 minutes) is:
+https://drive.google.com/file/d/1k2k4OV4aZEBb942z-4MG1ln8sX-jIkSy/view?usp=sharing.
 
 ## Tools
 Claude (Anthropic) was used for planning, code and prose. The code it wrote is
